@@ -111,7 +111,6 @@ tr.row-ok td { color: var(--muted); }
 .toolbar .field { min-width: 190px; }
 .toolbar .field select, .toolbar .field input { min-height: 38px; font-size: 14px; }
 table.auto { table-layout: auto; }
-table.auto:not(.ov) th:first-child { min-width: 240px; }
 td.n, th.n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 tr.click { cursor: pointer; }
 tr.click:active td { transform: scale(.995); }
@@ -151,6 +150,28 @@ tr.click:active td { transform: scale(.995); }
 .card .h .btn-s { min-height: 32px; font-size: 13px; }
 @media print { .chk input:checked + .box { background: none; border-color: #000; } .chk input:checked + .box::after { background: #000; } }
 col.c-check { width: 104px; }
+
+/* più compatta: tutto visibile su un portatile senza scorrere di lato */
+main.wrap { max-width: 1440px; }
+table { font-size: 13px; }
+th, td { padding: 7px 8px; }
+th { font-size: 10px; letter-spacing: .06em; }
+table.media, table.ov { min-width: 0; }
+table.media td:first-child, table.media th:first-child { min-width: 150px; padding-left: 14px; }
+table.media .badge { white-space: normal; }
+table.media .badge { font-size: 11px; padding: 1px 7px; }
+table.ov input { padding: 0 6px !important; }
+.mx { min-width: 0; }
+.mx th:first-child, .mx td:first-child { min-width: 200px; }
+.kpi { min-height: 80px; padding: 12px; }
+.kpi b { font-size: 26px; }
+
+/* a file caricati i riquadri si stringono in una riga */
+.drops.compact .drop { min-height: 0; flex-direction: row; flex-wrap: wrap; justify-content: flex-start; gap: 4px 10px; padding: 10px 14px; text-align: left; }
+.drops.compact .drop .ico { margin: 0; width: 30px; height: 30px; }
+.drops.compact .drop b { font-size: 15px; }
+.drops.compact .drop small, .drops.compact .drop .chip { display: none; }
+.drops.compact .drop .fname { margin: 0 0 0 auto; font-size: 13px; }
 
 </style>
 </head>
@@ -229,6 +250,7 @@ col.c-check { width: 104px; }
       <div class="toolbar">
         <div class="ctl">
           <div class="field"><label for="selSettore3">Settore</label><select id="selSettore3" class="sel-settore"></select></div>
+          <div class="field" style="min-width:150px"><label for="selNSett">Settimane</label><select id="selNSett"><option value="8" selected>Ultime 8</option><option value="12">Ultime 12</option><option value="0">Tutte</option></select></div>
           <div class="seg" role="group" aria-label="Ore da mostrare" id="segTot">
             <button type="button" data-m="tot" aria-pressed="true">Totale</button>
             <button type="button" data-m="i" aria-pressed="false">Individuali</button>
@@ -634,7 +656,7 @@ const syncFine = () => { cfg.fineAnno = [cfg.fine.a1, cfg.fine.a2].filter(Boolea
 const save = () => { syncFine(); try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch {} };
 syncFine();
 
-const state = { records: null, expName: '', result: null, rifAuto: '', week: '', stud: '', settore: 'TUTTI', mostra: 'tot' };
+const state = { records: null, expName: '', result: null, rifAuto: '', week: '', stud: '', settore: 'TUTTI', mostra: 'tot', nSett: 8 };
 
 // ---------- caricamento ----------
 function setupDrop(zoneId, inputId, handler) {
@@ -668,6 +690,7 @@ $('selWeek').addEventListener('change', e => { state.week = e.target.value; rend
 $('selStud').addEventListener('change', e => { state.stud = e.target.value; render(); });
 $('onlyLate').addEventListener('change', render);
 $('showChecked').addEventListener('change', render);
+$('selNSett').addEventListener('change', e => { state.nSett = +e.target.value; render(); });
 $('inRif').addEventListener('change', e => { cfg.dataRif = e.target.value === state.rifAuto ? '' : e.target.value; save(); render(); });
 document.querySelectorAll('#segTot button').forEach(b => b.addEventListener('click', () => {
   state.mostra = b.dataset.m; document.querySelectorAll('#segTot button').forEach(x => x.setAttribute('aria-pressed', x === b)); render();
@@ -719,6 +742,7 @@ function render() {
     return;
   }
   $('results').classList.remove('hidden');
+  document.querySelector('.drops').classList.add('compact');
   $('dayLabel').textContent = `Situazione al ${Core.weekday(R.rif)} ${fmtDate(R.rif)} · ultima firma il ${fmtDate(R.ultimaData)}`;
   document.querySelectorAll('.sel-settore').forEach(sel => {
     sel.innerHTML = '<option value="TUTTI">Tutti i settori</option>' + Object.entries(cfg.settori).map(([n, l]) => `<option value="${esc(n)}"${state.settore === n ? ' selected' : ''}>${esc(n)} (${esc(l)})</option>`).join('');
@@ -780,11 +804,11 @@ function renderMedia(R) {
     if (!list.length) { if (only) okClassi.push(classe); continue; }
     const nr = all.filter(s => s.stato === 'IN RITARDO').length, st = all[0].stage;
     html += `<div class="card"><h3 class="h">${esc(classe)} <span class="note">${st ? 'stage dal ' + Core.itDate(st.inizio) + ' al ' + Core.itDate(st.fine) : 'nessuno stage'} · fine lezioni ${Core.itDate(all[0].fine)}${nr ? ` · ${nr} in ritardo` : ''}</span></h3>
-      <div class="table-wrap"><table class="auto" style="min-width:980px"><thead><tr><th>Studente</th><th class="n">Spettanti<br>G / I / T</th><th class="n">Settimane<br>di lezione</th><th class="n">Media sett.<br>dovuta</th><th class="n">Media sett.<br>effettiva</th><th class="n">Dovute<br>a oggi</th><th class="n">Svolte<br>a oggi</th><th class="n">Scarto</th><th class="n">Residue</th><th class="n">Media sett.<br>da ora</th><th>Esito</th></tr></thead><tbody>
+      <div class="table-wrap"><table class="auto media"><thead><tr><th>Studente</th><th class="n">Spettanti<br>G / I / T</th><th class="n">Settimane<br>di lezione</th><th class="n">Media sett.<br>dovuta</th><th class="n">Media sett.<br>effettiva</th><th class="n">Svolte<br>a oggi</th><th class="n">Scarto sulle<br>dovute a oggi</th><th class="n">Media sett.<br>da ora</th><th>Esito</th></tr></thead><tbody>
       ${list.map(s => `<tr class="click" data-stud="${esc(sid(s))}"><td><b>${esc(s.nome)}</b>${s.override ? `<div class="sm" title="${esc(s.override.note || '')}">accordo: ${esc(s.override.note || 'quote personalizzate')}</div>` : ''}</td>
         <td class="n">${s.quota.g} / ${s.quota.i} / ${s.quota.t}<div class="sm">${s.tot} ore</div></td><td class="n">${fmt(s.settTot)}<div class="sm">${fmt(s.settTrasc)} trascorse</div></td>
-        <td class="n"><b>${fmt(s.mediaDovuta, 2)}</b></td><td class="n">${fmt(s.mediaEff, 2)}</td><td class="n">${fmt(s.dovuteOggi)}</td><td class="n"><b>${fmt(s.fatteTot)}</b><div class="sm">${s.fatte.g} G · ${s.fatte.i} I · ${s.fatte.t} T</div></td>
-        <td class="n ${s.scarto < 0 ? 't-R' : 't-B'}">${fmtS(s.scarto)}</td><td class="n">${fmt(s.residue)}</td><td class="n">${s.mediaNecessaria == null ? '—' : fmt(s.mediaNecessaria, 2)}</td>
+        <td class="n"><b>${fmt(s.mediaDovuta, 2)}</b></td><td class="n">${fmt(s.mediaEff, 2)}</td><td class="n"><b>${fmt(s.fatteTot)}</b><div class="sm">${s.fatte.g} G · ${s.fatte.i} I · ${s.fatte.t} T</div></td>
+        <td class="n"><span class="${s.scarto < 0 ? 't-R' : 't-B'}">${fmtS(s.scarto)}</span><div class="sm">su ${fmt(s.dovuteOggi)} dovute</div></td><td class="n">${s.mediaNecessaria == null ? '—' : fmt(s.mediaNecessaria, 2)}<div class="sm">${fmt(s.residue)} residue</div></td>
         <td>${badgeStato(s.stato)}${s.avvisi.map(a => `<span class="badge b-warn">${esc(a)}</span>`).join('')}${s.oreStage ? `<div class="sm">${fmt(s.oreStage)} ore in stage escluse</div>` : ''}</td></tr>`).join('')}
       </tbody></table></div></div>`;
   }
@@ -796,13 +820,14 @@ function renderMedia(R) {
 function renderTotali(R) {
   const k = state.mostra, nomeK = { tot: 'totali', i: 'individuali', g: 'di gruppo', t: 'con il tutor' }[k];
   $('ptTotali').textContent = `Ore ${nomeK} per settimana — ${settoreTxt()}`;
-  const colTot = R.weeks.map(() => 0);
+  const W = state.nSett ? R.weeks.slice(-state.nSett) : R.weeks;
+  const colTot = W.map(() => 0);
   let rows = '';
   for (const [classe, list] of perClasse(R.vis)) {
-    rows += `<tr class="grp"><td colspan="${R.weeks.length + 4}">${esc(classe)}</td></tr>`;
+    rows += `<tr class="grp"><td colspan="${W.length + 4}">${esc(classe)}</td></tr>`;
     for (const s of list) {
       rows += `<tr class="click" data-stud="${esc(sid(s))}"><td><b>${esc(s.nome)}</b></td>`;
-      R.weeks.forEach((w, i) => {
+      W.forEach((w, i) => {
         const c = s.sett[w], v = c[k]; colTot[i] += v;
         const tip = `${weekLabel(w)}: ${c.i} individuali, ${c.g} di gruppo, ${c.t} con il tutor · spettanti ${fmt(c.dovute)}`;
         if (c.stage && !v) rows += `<td class="st" title="${esc(tip)}">stage</td>`;
@@ -813,8 +838,8 @@ function renderTotali(R) {
     }
   }
   $('totali').innerHTML = R.vis.length ? `<div class="card"><h3 class="h">Ore ${nomeK} per settimana <span class="note">passa sopra una cella per il dettaglio</span></h3><div class="table-wrap"><table class="auto mx">
-    <thead><tr><th>Studente</th>${R.weeks.map(w => `<th title="${weekLabel(w)}">${shortDate(w)}</th>`).join('')}<th>Totale</th><th>Media<br>effettiva</th><th>Media<br>dovuta</th></tr></thead>
-    <tbody>${rows}</tbody><tfoot><tr><td>Totale ore</td>${colTot.map(v => `<td>${fmt(v)}</td>`).join('')}<td>${fmt(colTot.reduce((a, b) => a + b, 0))}</td><td></td><td></td></tr></tfoot></table></div>
+    <thead><tr><th>Studente</th>${W.map(w => `<th title="${weekLabel(w)}">${shortDate(w)}</th>`).join('')}<th>Totale<br>anno</th><th>Media<br>effettiva</th><th>Media<br>dovuta</th></tr></thead>
+    <tbody>${rows}</tbody><tfoot><tr><td>Totale ore</td>${colTot.map(v => `<td>${fmt(v)}</td>`).join('')}<td>${W.length === R.weeks.length ? fmt(colTot.reduce((a, b) => a + b, 0)) : ''}</td><td></td><td></td></tr></tfoot></table></div>
     <div class="legend"><span><i style="background:var(--G)"></i>almeno il 90% delle ore spettanti nella settimana</span><span><i style="background:var(--R)"></i>meno della metà</span><span><i style="background:var(--surface-2)"></i>stage o scuola chiusa</span></div></div>`
     : '<p class="empty">Nessuno studente con sostegno in questo settore.</p>';
 }
@@ -909,7 +934,7 @@ function renderImpostazioni() {
       <div class="pbox"><b>Dal 2° al 4° anno</b>${num('q2g', cfg.quota2.g, 'Gruppo')}${num('q2i', cfg.quota2.i, 'Individuali')}${num('q2t', cfg.quota2.t, 'Con il tutor')}</div>
       <div class="pbox"><b>Margine "in linea"</b>${num('tp', cfg.tolleranzaPerc, 'Percentuale')}${num('to', cfg.tolleranzaOre, 'Minimo in ore')}</div></div>
     <p class="note">Un'ora è <b>di gruppo</b> quando lo stesso docente firma per più studenti nello stesso giorno e alla stessa ora. Dal 2° anno, le ore individuali firmate da un docente diverso da quello di sostegno principale (chi ha firmato più ore) sono <b>ore con il tutor</b>.</p></div></div>`;
-  h += `<div class="card"><h3 class="h">Accordi per singoli studenti <span class="note">sostituiscono le ore spettanti standard</span></h3><div class="table-wrap"><table class="auto ov" style="min-width:900px">
+  h += `<div class="card"><h3 class="h">Accordi per singoli studenti <span class="note">sostituiscono le ore spettanti standard</span></h3><div class="table-wrap"><table class="auto ov">
       <thead><tr><th>Studente (cognome e nome)</th><th>Classe</th><th>Gruppo</th><th>Individuali</th><th>Tutor</th><th>Inizio sostegno</th><th>Nota</th><th></th></tr></thead><tbody>
       ${cfg.overrides.map((o, i) => `<tr data-i="${i}"><td><input data-k="nome" value="${esc(o.nome)}" aria-label="Studente"></td><td style="width:70px"><input data-k="classe" value="${esc(o.classe)}" aria-label="Classe"></td>
         ${['gruppo', 'individuali', 'tutor'].map(k => `<td style="width:84px"><input type="number" min="0" data-k="${k}" value="${esc(o[k])}" aria-label="${k}"></td>`).join('')}

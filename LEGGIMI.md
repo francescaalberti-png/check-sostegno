@@ -8,7 +8,7 @@ Monitoraggio settimanale delle ore di sostegno: le firme scaricate da ClasseViva
 3. La prima volta trascina nel riquadro 2 il file `CODICI_CORSI` (.xlsx): classi, ID sezione e periodi di stage. Viene ricordato; ricaricalo solo se cambiano le date di stage.
 4. Tab **Settimana**: per ogni classe, le ore individuali, di gruppo e con il tutor della settimana scelta, confrontate con quelle spettanti in quella settimana.
 5. Tab **Media settimanale**: per ogni studente la media di ore a settimana che dovrebbe fare, quella effettiva, le ore dovute a oggi, lo scarto e le ore a settimana necessarie da qui a fine lezioni. Esito: in linea, in ritardo, in anticipo, quota superata. Con "Mostra solo chi è in ritardo" restano solo i casi da seguire.
-6. Tab **Totali settimanali**: tutte le settimane dell'anno, con stage e chiusure segnati.
+6. Tab **Totali settimanali**: le ultime 8 settimane (oppure 12, o tutte l'anno dal menu **Settimane**), con stage e chiusure segnati.
 7. Tab **Studente**: le ore in ordine cronologico, settimana per settimana, con i compagni di gruppo. Spunta la casella **Cartaceo** di ogni ora trovata sul registro (o "Spunta tutta la settimana"): le ore spuntate vengono archiviate e nascoste, e in testa compare "Da controllare dal …", il giorno dopo l'ultima ora controllata. Con "Mostra anche le ore controllate" le rivedi e puoi togliere la spunta. Le spunte restano salvate in questo browser, anche caricando le esportazioni delle settimane successive. Si stampa con "Stampa scheda" (stampa ciò che vedi, quindi solo le ore da controllare).
 8. Tab **Impostazioni**: calendario, fine lezioni, settori, ore spettanti e accordi per i singoli studenti. Restano salvati in questo browser.
 
