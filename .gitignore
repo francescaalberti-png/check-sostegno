@@ -1,0 +1,7 @@
+# Dati reali: non vanno nel repository
+# (le firme contengono nomi e codici fiscali degli studenti)
+*.xls
+*.xlsx
+*.xlsm
+*.csv
+~$*

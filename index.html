@@ -1,0 +1,966 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Check sostegno</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;900&display=swap">
+<link rel="stylesheet" href="il-kit.css">
+<style>
+/* stili della pagina, sopra il kit IL (il-kit.css) */
+<style>
+/* stili della pagina, sopra il kit IL (il-kit.css) */
+main { padding-block: 22px 60px; }
+.pg-head .il { display: inline-flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); border-radius: var(--r-s); padding: 4px 8px 4px 4px; transition: background-color var(--t); }
+.pg-head .il:hover { background: var(--surface-2); }
+.pg-head .il img { height: 32px; width: auto; border-radius: 8px; }
+
+.drops { display: grid; gap: 10px; margin-bottom: 20px; }
+.drop { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 4px; text-align: center; min-height: 150px; padding: 22px 20px; border: 1.5px dashed color-mix(in srgb, var(--accent) 35%, var(--border)); border-radius: var(--r); background: var(--surface); cursor: pointer; transition: background-color var(--t), border-color var(--t), transform var(--t); }
+.drop:hover, .drop.over { border-color: var(--accent); background: var(--mint); transform: translateY(-1px); }
+.drop:hover .ico, .drop.over .ico { transform: scale(1.08) rotate(-4deg); }
+.drop:active { transform: scale(.97); }
+.drop:focus-within { outline: 3px solid var(--ring); outline-offset: 2px; }
+.drop.loaded { border-style: solid; border-color: var(--card-line); }
+.drop .ico { margin-bottom: 6px; }
+.drop b { font-size: 18px; }
+.drop small { color: var(--muted); font-size: 14px; }
+.drop .chip { margin-top: 4px; }
+.drop .fname { margin-top: 6px; font-size: 15px; color: var(--accent-t); font-weight: 700; min-height: 1.4em; word-break: break-all; display: inline-flex; align-items: center; gap: 6px; }
+.drop.loaded .fname::before { content: ""; width: 18px; height: 18px; flex: none; background: var(--G-t); -webkit-mask: var(--spunta) center / contain no-repeat; mask: var(--spunta) center / contain no-repeat; }
+:root { --spunta: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12 5 5 9-10'/%3E%3C/svg%3E"); }
+
+#msg { margin-bottom: 16px; }
+#msg:empty { display: none; }
+.kpis { margin-bottom: 18px; }
+.kpi span { display: flex; align-items: baseline; gap: 6px; }
+.kpi .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: currentColor; padding: 0; }
+/* al passaggio del mouse le anomalie dicono in quali classi sono (tooltip come nel calendario del kit) */
+.kpi[data-tip] { position: relative; cursor: default; transition: background var(--t), transform var(--t); }
+.kpi[data-tip]:hover, .kpi[data-tip]:focus-visible { background: var(--mint); transform: translateY(-2px); z-index: 3; }
+.kpi[data-tip]::after { content: attr(data-tip); position: absolute; top: calc(100% + 6px); left: 0; right: 0; transform: translateY(-4px); background: var(--ink); color: var(--on-ink); font-size: 12px; font-weight: 700; line-height: 1.45; padding: 7px 10px; border-radius: 8px; white-space: pre-line; opacity: 0; pointer-events: none; transition: opacity .15s, transform .15s; }
+.kpi[data-tip]:hover::after, .kpi[data-tip]:focus-visible::after { opacity: 1; transform: none; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; justify-content: space-between; margin: 16px 0 14px; }
+.toolbar .note { flex: 1 1 260px; }
+#tabs { margin-bottom: 4px; }
+.res > * + * { margin-top: 16px; }
+.res > .callout + .callout { margin-top: 10px; }
+
+.card { padding: 0; overflow: hidden; break-inside: avoid; }
+.card .h { margin: 0; padding: 16px 18px 12px; }
+.card .h .note { font-weight: 400; }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; table-layout: fixed; min-width: 640px; font-size: 14px; }
+col.c-ora { width: 70px; } col.c-ore { width: 50px; } col.c-esito { width: 30%; } col.c-check { width: 80px; }
+th, td { text-align: left; padding: 8px 12px; border-top: 1px solid var(--e-line); vertical-align: top; }
+th:first-child, td:first-child { padding-left: 18px; }
+th { font-size: 11px; text-transform: uppercase; letter-spacing: .09em; color: var(--muted); font-weight: 700; }
+tbody tr { transition: background-color var(--t); }
+tbody tr:hover { background: var(--mint); }
+td.ora { white-space: nowrap; font-weight: 700; font-variant-numeric: tabular-nums; }
+.code { font-family: ui-monospace, Consolas, monospace; font-size: 12px; color: var(--muted); }
+.sm { font-size: 13px; color: var(--muted); }
+.badge { display: inline-block; border-radius: 999px; padding: 2px 9px; font-size: 12px; font-weight: 700; white-space: nowrap; margin: 2px 4px 2px 0; }
+.b-ok { background: color-mix(in srgb, var(--G) 18%, transparent); color: var(--G-t); }
+.b-warn { background: color-mix(in srgb, var(--O) 16%, transparent); color: var(--O-t); }
+.b-err { background: color-mix(in srgb, var(--R) 14%, transparent); color: var(--R-t); }
+.b-sub { --k: #7B4FA0; --k-t: #6A3F8F; background: color-mix(in srgb, var(--k) 16%, transparent); color: var(--k-t); }
+.b-info { background: color-mix(in srgb, var(--B) 14%, transparent); color: var(--B-t); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .b-sub { --k-t: #C4A2E3; } }
+:root[data-theme="dark"] .b-sub { --k-t: #C4A2E3; }
+td .btn-s { margin: 4px 6px 0 0; }
+tr.row-ok td { color: var(--muted); }
+
+.box { display: inline-block; width: 16px; height: 16px; border: 1.5px solid var(--fg); border-radius: 3px; }
+.aliases > div { flex-wrap: wrap; gap: 8px 10px; }
+.aliases .tx { flex: 1 1 260px; }
+.hidden { display: none !important; }
+.print-title { display: none; }
+@media (max-width: 640px) {
+  th, td { padding: 6px 8px; }
+  th:first-child, td:first-child { padding-left: 12px; }
+}
+
+@media print {
+  :root, :root:not([data-theme="light"]) { color-scheme: light; --bg: #fff; --surface: #fff; --surface-2: #eee; --fg: #000; --muted: #444; --e-line: #bbb; --card-line: #999;
+    --R-t: #B71928; --O-t: #B0480F; --G-t: #4A7A14; --B-t: #00699A; }
+  body { background: #fff; font-size: 11px; }
+  .pg-head, .drops, #tabs, .toolbar, #msg, .kpis, .no-print { display: none !important; }
+  main { padding: 0; }
+  .wrap { max-width: none; }
+  .print-title { display: block; font-size: 15px; font-weight: 700; margin: 0 0 8px; }
+  .card { border-color: #999; border-radius: 0; margin-bottom: 8px; }
+  .card .h { background: #eee; padding: 5px 8px; font-size: 13px; }
+  table { font-size: 11px; }
+  th, td, th:first-child, td:first-child { padding: 3px 6px; }
+  tbody tr:hover { background: none; }
+  .badge { border: 1px solid currentColor; }
+  .table-wrap { overflow: visible; }
+  .callout { padding: 4px 0; background: none; }
+  .callout svg { display: none; }
+}
+
+/* aggiunte di Check sostegno */
+.drops { grid-template-columns: 1fr; }
+@media (min-width: 760px) { .drops { grid-template-columns: 1fr 1fr; } }
+.toolbar .ctl { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; }
+.toolbar .btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.toolbar .field { min-width: 190px; }
+.toolbar .field select, .toolbar .field input { min-height: 38px; font-size: 14px; }
+table.auto { table-layout: auto; }
+table.auto:not(.ov) th:first-child { min-width: 240px; }
+td.n, th.n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+tr.click { cursor: pointer; }
+tr.click:active td { transform: scale(.995); }
+.mx { min-width: 900px; }
+.mx th, .mx td { text-align: center; padding: 7px 5px; }
+.mx th:first-child, .mx td:first-child { text-align: left; position: sticky; left: 0; background: var(--surface); z-index: 1; min-width: 210px; padding-left: 18px; }
+.mx tr:hover td:first-child { background: var(--mint); }
+.mx td.st { color: var(--muted); font-size: 11px; background: repeating-linear-gradient(135deg, var(--surface-2) 0 6px, transparent 6px 12px); }
+.mx td.cl { color: var(--muted); }
+.mx td.lo { color: var(--R-t); font-weight: 700; }
+.mx td.ok { color: var(--G-t); }
+.mx tfoot td { font-weight: 700; border-top: 1px solid var(--border); }
+.mx tr.grp td { background: var(--surface-2); font-size: 11px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); text-align: left; }
+.legend { padding: 0 18px 14px; }
+.prog { height: 8px; border-radius: 999px; background: var(--surface-2); overflow: hidden; position: relative; }
+.prog i { position: absolute; inset: 0 auto 0 0; border-radius: 999px; background: var(--k, var(--accent)); }
+.prog b { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--fg); border-radius: 2px; }
+.pbox { display: grid; gap: 6px; padding: 12px; border-radius: var(--r-m); background: var(--surface-2); }
+.pbox .l { display: flex; justify-content: space-between; font-size: 13px; gap: 8px; }
+.grid-3 { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+.pad { padding: 0 18px 18px; }
+.pad > * + * { margin-top: 12px; }
+.card .kpis { margin-bottom: 0; }
+.ov td { padding: 6px 4px; }
+.ov td:first-child { padding-left: 18px; }
+.ov input { min-height: 38px !important; font-size: 14px !important; padding: 0 8px !important; width: 100%; border-radius: var(--r-xs); border: 1px solid var(--border); background: var(--surface); color: var(--fg); font-family: inherit; }
+.settings .field textarea { font-family: ui-monospace, Consolas, monospace; font-size: 14px; }
+@media print { .mx th:first-child, .mx td:first-child { position: static; } .mx { min-width: 0; } }
+.chk { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; min-height: 32px; }
+.chk input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.chk .box { display: inline-grid; place-items: center; width: 20px; height: 20px; transition: background-color var(--t), border-color var(--t), transform var(--t); }
+.chk:hover .box { border-color: var(--accent); transform: translateY(-1px); }
+.chk:active .box { transform: scale(.9); }
+.chk input:checked + .box { background: var(--G); border-color: var(--G); }
+.chk input:checked + .box::after { content: ""; width: 14px; height: 14px; background: #fff; -webkit-mask: var(--spunta) center / contain no-repeat; mask: var(--spunta) center / contain no-repeat; }
+.chk input:focus-visible + .box { outline: 3px solid var(--ring); outline-offset: 2px; }
+.card .h .btn-s { min-height: 32px; font-size: 13px; }
+@media print { .chk input:checked + .box { background: none; border-color: #000; } .chk input:checked + .box::after { background: #000; } }
+col.c-check { width: 104px; }
+
+</style>
+</head>
+<body>
+<main class="wrap gut">
+  <header class="pg-head">
+    <div>
+      <div class="eyebrow">Monitoraggio settimanale</div>
+      <h1>Check <b>sostegno</b></h1>
+      <p class="sub" id="dayLabel">Carica l'esportazione delle firme di sostegno e il file dei codici corsi</p>
+    </div>
+    <a class="il" href="https://www.immaginazioneelavoro.it" target="_blank" rel="noopener"><img src="il-logo.png" alt="">Immaginazione e Lavoro</a>
+  </header>
+
+  <div class="drops">
+    <label class="drop" id="dropExp">
+      <span class="ico c-B"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5"/></svg></span>
+      <b>1 · Firme di sostegno (ClasseViva)</b>
+      <small>Trascina qui l'esportazione .xls scaricata il sabato o clicca per sceglierla</small>
+      <span class="fname" id="nameExp"></span>
+      <input type="file" id="inExp" accept=".xls,.xml,.xlsx" class="sr-only">
+    </label>
+    <label class="drop" id="dropCod">
+      <span class="ico c-O"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span>
+      <b>2 · Codici corsi e stage (Excel)</b>
+      <small>Il file CODICI_CORSI .xlsx con classi, ID sezione e periodi di stage</small>
+      <span class="chip c-N">Si carica una volta, poi viene ricordato</span>
+      <span class="fname" id="nameCod"></span>
+      <input type="file" id="inCod" accept=".xlsx" class="sr-only">
+    </label>
+  </div>
+  <div id="msg" role="status"></div>
+
+  <div id="results" class="hidden">
+    <div class="kpis" id="summary"></div>
+    <div class="seg" id="tabs" role="group" aria-label="Sezione">
+      <button type="button" data-tab="settimana" aria-pressed="true">Settimana</button>
+      <button type="button" data-tab="media" aria-pressed="false">Media settimanale</button>
+      <button type="button" data-tab="totali" aria-pressed="false">Totali settimanali</button>
+      <button type="button" data-tab="studente" aria-pressed="false">Studente</button>
+      <button type="button" data-tab="impostazioni" aria-pressed="false">Impostazioni</button>
+    </div>
+
+    <section id="tab-settimana">
+      <div class="toolbar">
+        <div class="ctl">
+          <div class="field"><label for="selSettore1">Settore</label><select id="selSettore1" class="sel-settore"></select></div>
+          <div class="field"><label for="selWeek">Settimana</label><select id="selWeek"></select></div>
+        </div>
+        <div class="btns">
+          <button type="button" class="btn btn-g btn-s" data-export><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/></svg>Scarica Excel</button>
+          <button type="button" class="btn btn-g btn-s" onclick="window.print()"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg>Stampa</button>
+        </div>
+      </div>
+      <div class="print-title" id="ptSettimana"></div>
+      <div class="res" id="settimana"></div>
+    </section>
+
+    <section id="tab-media" class="hidden">
+      <div class="toolbar">
+        <div class="ctl">
+          <div class="field"><label for="selSettore2">Settore</label><select id="selSettore2" class="sel-settore"></select></div>
+          <div class="field"><label for="inRif">Situazione al</label><input type="date" id="inRif"></div>
+          <label class="sw"><input type="checkbox" id="onlyLate"><span class="track"><span></span></span>Mostra solo chi è in ritardo</label>
+        </div>
+        <div class="btns">
+          <button type="button" class="btn btn-g btn-s" data-export><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/></svg>Scarica Excel</button>
+          <button type="button" class="btn btn-g btn-s" onclick="window.print()"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg>Stampa</button>
+        </div>
+      </div>
+      <div class="print-title" id="ptMedia"></div>
+      <div class="res" id="media"></div>
+    </section>
+
+    <section id="tab-totali" class="hidden">
+      <div class="toolbar">
+        <div class="ctl">
+          <div class="field"><label for="selSettore3">Settore</label><select id="selSettore3" class="sel-settore"></select></div>
+          <div class="seg" role="group" aria-label="Ore da mostrare" id="segTot">
+            <button type="button" data-m="tot" aria-pressed="true">Totale</button>
+            <button type="button" data-m="i" aria-pressed="false">Individuali</button>
+            <button type="button" data-m="g" aria-pressed="false">Gruppo</button>
+            <button type="button" data-m="t" aria-pressed="false">Tutor</button>
+          </div>
+        </div>
+        <div class="btns">
+          <button type="button" class="btn btn-g btn-s" data-export><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/></svg>Scarica Excel</button>
+          <button type="button" class="btn btn-g btn-s" onclick="window.print()"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg>Stampa</button>
+        </div>
+      </div>
+      <div class="print-title" id="ptTotali"></div>
+      <div class="res" id="totali"></div>
+    </section>
+
+    <section id="tab-studente" class="hidden">
+      <div class="toolbar">
+        <div class="ctl">
+          <div class="field"><label for="selSettore4">Settore</label><select id="selSettore4" class="sel-settore"></select></div>
+          <div class="field" style="min-width:280px"><label for="selStud">Studente</label><select id="selStud"></select></div>
+        </div>
+        <div class="btns">
+          <label class="sw"><input type="checkbox" id="showChecked"><span class="track"><span></span></span>Mostra anche le ore controllate</label>
+          <button type="button" class="btn btn-g btn-s" onclick="window.print()"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg>Stampa scheda</button>
+        </div>
+      </div>
+      <div class="print-title" id="ptStudente"></div>
+      <div class="res" id="studente"></div>
+    </section>
+
+    <section id="tab-impostazioni" class="hidden">
+      <div class="toolbar">
+        <p class="note">Calendario, ore spettanti, settori e accordi per i singoli studenti. Le modifiche restano salvate in questo browser e ricalcolano subito tutto.</p>
+        <button type="button" class="btn btn-d btn-s" id="btnReset">Ripristina i valori iniziali</button>
+      </div>
+      <div class="res settings" id="impostazioni"></div>
+    </section>
+  </div>
+</main>
+
+<script>
+/* ===== CORE: lettura file e calcoli (nessun dato lascia il computer) ===== */
+const Core = (() => {
+  // ---------- utilità date ----------
+  const pad = n => String(n).padStart(2, '0');
+  const iso = d => d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate());
+  const fromIso = s => { const [y, m, d] = s.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)); };
+  const addDays = (d, n) => new Date(d.getTime() + n * 86400000);
+  const itDate = s => { if (!s) return ''; const [y, m, d] = s.split('-'); return d + '/' + m + '/' + y; };
+  const mondayOf = s => { const d = fromIso(s); const wd = (d.getUTCDay() + 6) % 7; return iso(addDays(d, -wd)); };
+  const GIORNI = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'];
+  const weekday = s => GIORNI[fromIso(s).getUTCDay()];
+  const excelSerialToIso = n => iso(new Date(Date.UTC(1899, 11, 30) + Math.round(n) * 86400000));
+  function anyToIso(v) {
+    if (v == null || v === '') return null;
+    if (typeof v === 'number') return excelSerialToIso(v);
+    const s = String(v).trim();
+    let m = s.match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) return m[1] + '-' + m[2] + '-' + m[3];
+    m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); if (m) return m[3] + '-' + pad(m[2]) + '-' + pad(m[1]);
+    if (/^\d+(\.\d+)?$/.test(s)) return excelSerialToIso(Number(s));
+    return null;
+  }
+
+  // ---------- lettura SpreadsheetML 2003 (export ClasseViva .xls) ----------
+  const decode = s => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'")
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
+    .replace(/&amp;/g, '&');
+  function parseSpreadsheetML(text) {
+    const sheets = {};
+    const wsRe = /<(?:ss:)?Worksheet\b([^>]*)>([\s\S]*?)<\/(?:ss:)?Worksheet>/g; let w;
+    while ((w = wsRe.exec(text))) {
+      const nm = (w[1].match(/Name="([^"]*)"/) || [, 'Foglio'])[1];
+      const rows = []; const rowRe = /<(?:ss:)?Row\b[^>]*?(?:\/>|>([\s\S]*?)<\/(?:ss:)?Row>)/g; let r;
+      while ((r = rowRe.exec(w[2]))) {
+        const row = []; const body = r[1] || '';
+        const cellRe = /<(?:ss:)?Cell\b([^>]*?)(?:\/>|>([\s\S]*?)<\/(?:ss:)?Cell>)/g; let c;
+        while ((c = cellRe.exec(body))) {
+          const idx = c[1].match(/Index="(\d+)"/); if (idx) while (row.length < +idx[1] - 1) row.push(null);
+          const dm = (c[2] || '').match(/<(?:ss:)?Data\b([^>]*)>([\s\S]*?)<\/(?:ss:)?Data>/);
+          let v = null;
+          if (dm) { v = decode(dm[2].replace(/<[^>]+>/g, '')); if (/Type="Number"/.test(dm[1]) && v.trim() !== '') v = Number(v); }
+          row.push(v);
+        }
+        rows.push(row);
+      }
+      sheets[decode(nm)] = rows;
+    }
+    return sheets;
+  }
+
+  // ---------- lettura .xlsx (zip) senza librerie esterne ----------
+  async function inflateRaw(bytes) {
+    const ds = new DecompressionStream('deflate-raw');
+    const out = new Response(new Blob([bytes]).stream().pipeThrough(ds));
+    return new Uint8Array(await out.arrayBuffer());
+  }
+  async function unzip(buf) {
+    const u8 = new Uint8Array(buf), dv = new DataView(buf);
+    let eocd = -1; for (let i = u8.length - 22; i >= Math.max(0, u8.length - 66000); i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+    if (eocd < 0) throw new Error('File .xlsx non valido');
+    const n = dv.getUint16(eocd + 10, true); let p = dv.getUint32(eocd + 16, true); const files = {};
+    const td = new TextDecoder();
+    for (let i = 0; i < n; i++) {
+      const method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true);
+      const fnl = dv.getUint16(p + 28, true), exl = dv.getUint16(p + 30, true), cml = dv.getUint16(p + 32, true), lo = dv.getUint32(p + 42, true);
+      const name = td.decode(u8.subarray(p + 46, p + 46 + fnl));
+      const start = lo + 30 + dv.getUint16(lo + 26, true) + dv.getUint16(lo + 28, true);
+      const data = u8.slice(start, start + csize);
+      files[name] = { method, data };
+      p += 46 + fnl + exl + cml;
+    }
+    return async name => { const f = files[name]; if (!f) return null; const b = f.method === 0 ? f.data : await inflateRaw(f.data); return td.decode(b); };
+  }
+  const colIdx = ref => { const L = ref.match(/^[A-Z]+/)[0]; let n = 0; for (const ch of L) n = n * 26 + ch.charCodeAt(0) - 64; return n - 1; };
+  async function parseXlsx(buf) {
+    const get = await unzip(buf);
+    const ss = []; const sst = await get('xl/sharedStrings.xml');
+    if (sst) { const re = /<si>([\s\S]*?)<\/si>/g; let m; while ((m = re.exec(sst))) ss.push(decode((m[1].match(/<t\b[^>]*>([\s\S]*?)<\/t>/g) || []).map(t => t.replace(/<[^>]+>/g, '')).join(''))); }
+    const wb = await get('xl/workbook.xml'); const rels = await get('xl/_rels/workbook.xml.rels');
+    const relMap = {}; (rels.match(/<Relationship\b[^>]*>/g) || []).forEach(r => { const id = r.match(/Id="([^"]+)"/)[1]; const t = r.match(/Target="([^"]+)"/)[1]; relMap[id] = t.replace(/^\/?xl\//, '').replace(/^\//, ''); });
+    const sheets = {};
+    for (const s of (wb.match(/<sheet\b[^>]*>/g) || [])) {
+      const name = decode(s.match(/name="([^"]*)"/)[1]); const rid = s.match(/r:id="([^"]+)"/)[1];
+      const xml = await get('xl/' + relMap[rid]); if (!xml) continue;
+      const rows = []; const rowRe = /<row\b([^>]*)>([\s\S]*?)<\/row>/g; let r;
+      while ((r = rowRe.exec(xml))) {
+        const rn = +(r[1].match(/r="(\d+)"/) || [, rows.length + 1])[1]; const row = [];
+        const cRe = /<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g; let c;
+        while ((c = cRe.exec(r[2]))) {
+          const ref = (c[1].match(/r="([A-Z]+\d+)"/) || [])[1]; const t = (c[1].match(/t="(\w+)"/) || [])[1];
+          const ci = ref ? colIdx(ref) : row.length; while (row.length < ci) row.push(null);
+          const body = c[2] || ''; let v = null; const vm = body.match(/<v>([\s\S]*?)<\/v>/);
+          if (t === 's' && vm) v = ss[+vm[1]];
+          else if (t === 'inlineStr') v = decode((body.match(/<t\b[^>]*>([\s\S]*?)<\/t>/) || [, ''])[1]);
+          else if (t === 'str' || t === 'e') v = vm ? decode(vm[1]) : null;
+          else if (t === 'b') v = vm ? vm[1] === '1' : null;
+          else if (vm) v = Number(vm[1]);
+          row[ci] = v;
+        }
+        rows[rn - 1] = row;
+      }
+      for (let i = 0; i < rows.length; i++) if (!rows[i]) rows[i] = [];
+      sheets[name] = rows;
+    }
+    return sheets;
+  }
+  async function readWorkbook(buf) {
+    const u8 = new Uint8Array(buf);
+    if (u8[0] === 0x50 && u8[1] === 0x4b) return parseXlsx(buf);
+    if (u8[0] === 0xD0 && u8[1] === 0xCF) throw new Error('Il file è in formato Excel 97-2003 binario. Usa direttamente il file scaricato da ClasseViva oppure salvalo come .xlsx.');
+    const text = new TextDecoder().decode(u8);
+    if (/<Workbook\b/.test(text)) return parseSpreadsheetML(text);
+    throw new Error('Formato del file non riconosciuto');
+  }
+
+  const norm = s => String(s == null ? '' : s).trim().toUpperCase().replace(/\s+/g, ' ');
+  const findCol = (header, ...names) => { const h = header.map(x => norm(x)); for (const n of names) { const i = h.indexOf(norm(n)); if (i >= 0) return i; } return -1; };
+
+  // ---------- codici corsi ----------
+  function parseCodici(sheets) {
+    for (const rows of Object.values(sheets)) {
+      const hi = rows.findIndex(r => r && findCol(r, 'ID SEZIONE') >= 0 && findCol(r, 'CLASSI', 'CLASSE') >= 0);
+      if (hi < 0) continue;
+      const H = rows[hi];
+      const cC = findCol(H, 'CLASSI', 'CLASSE'), cId = findCol(H, 'ID SEZIONE'), cCod = findCol(H, 'CODICE CORSO'),
+        cOf = findCol(H, 'OFFERTA FORMATIVA'), cI = findCol(H, 'INIZIO STAGE'), cF = findCol(H, 'FINE STAGE');
+      const classi = [];
+      for (const r of rows.slice(hi + 1)) {
+        if (!r || r[cId] == null || r[cId] === '' || !r[cC]) continue;
+        classi.push({ classe: norm(r[cC]), idSezione: String(r[cId]).trim().replace(/\.0$/, ''), codiceCorso: cCod >= 0 && r[cCod] != null ? String(r[cCod]) : '',
+          corso: [r[cC + 1], r[cOf]].find(v => typeof v === 'string' && v.trim()) ? String([r[cC + 1], r[cOf]].find(v => typeof v === 'string' && v.trim())).trim() : '', stageInizio: cI >= 0 ? anyToIso(r[cI]) : null, stageFine: cF >= 0 ? anyToIso(r[cF]) : null });
+      }
+      if (classi.length) return classi;
+    }
+    throw new Error('Nel file codici non trovo le colonne "CLASSI" e "ID SEZIONE"');
+  }
+
+  // ---------- export ClasseViva ----------
+  function parseExport(sheets) {
+    for (const rows of Object.values(sheets)) {
+      const hi = rows.findIndex(r => r && findCol(r, 'Codice fiscale studente') >= 0 && findCol(r, 'Data') >= 0);
+      if (hi < 0) continue;
+      const H = rows[hi]; const c = n => findCol(H, n);
+      const ix = { cf: c('Codice fiscale studente'), cog: c('Cognome'), nom: c('Nome'), data: c('Data'), oi: c('Ora inizio'), of: c('Ora fine'),
+        pres: c('Ore Presenza'), ass: c('Ore Assenza'), sez: c('Rif. Evento Formativo'), doc: c('Codice fiscale docente'), mat: c('Materia'),
+        cont: c('Contenuti materia'), codoc: c('Codice fiscale codocente') };
+      const out = [];
+      for (const r of rows.slice(hi + 1)) {
+        if (!r || !r[ix.cf]) continue;
+        const data = anyToIso(r[ix.data]); if (!data) continue;
+        const pres = Number(r[ix.pres]); const ore = isFinite(pres) && ix.pres >= 0 ? pres : 1;
+        out.push({ cf: String(r[ix.cf]).trim(), nome: norm(r[ix.cog]) + ' ' + norm(r[ix.nom]), data,
+          oi: String(r[ix.oi] || '').trim(), of: String(r[ix.of] || '').trim(), ore,
+          sez: String(r[ix.sez] == null ? '' : r[ix.sez]).trim().replace(/\.0$/, ''), doc: String(r[ix.doc] || '').trim(),
+          materia: ix.mat >= 0 ? String(r[ix.mat] || '') : '', contenuti: ix.cont >= 0 ? String(r[ix.cont] || '').trim() : '',
+          codoc: ix.codoc >= 0 ? String(r[ix.codoc] || '').trim() : '' });
+      }
+      return out;
+    }
+    throw new Error('Nel file non trovo le colonne dell\'esportazione ClasseViva ("Codice fiscale studente", "Data", ...)');
+  }
+
+  // ---------- calendario ----------
+  function parseFestivi(text) {
+    const set = new Set();
+    for (const line of String(text || '').split(/\n/)) {
+      const t = line.replace(/#.*/, '').trim(); if (!t) continue;
+      const m = t.match(/^(\S+)(?:\s*(?:-|–|al)\s*(\S+))?/); if (!m) continue;
+      const a = anyToIso(m[1]), b = m[2] ? anyToIso(m[2]) : a; if (!a || !b) continue;
+      for (let d = fromIso(a); d <= fromIso(b); d = addDays(d, 1)) set.add(iso(d));
+    }
+    return set;
+  }
+  // giorno di lezione per lo studente?
+  function makeIsLesson(cfg, festivi) {
+    const sabato = !!cfg.sabato;
+    return (s, stage) => {
+      const wd = fromIso(s).getUTCDay(); if (wd === 0 || (wd === 6 && !sabato)) return false;
+      if (s < cfg.inizioAnno || s > cfg.fineAnno || festivi.has(s)) return false;  // fineAnno = la data più tarda fra gli anni di corso
+      if (stage && stage.inizio && stage.fine && s >= stage.inizio && s <= stage.fine) return false;
+      return true;
+    };
+  }
+  function countLessonDays(isLesson, from, to, stage) {
+    if (!from || !to || from > to) return 0; let n = 0;
+    for (let d = fromIso(from), e = fromIso(to); d <= e; d = addDays(d, 1)) if (isLesson(iso(d), stage)) n++;
+    return n;
+  }
+
+  // ---------- override per studente ----------
+  const tokens = s => norm(s).split(' ').filter(Boolean);
+  function matchOverride(overrides, nome, cf) {
+    const nt = new Set(tokens(nome));
+    return overrides.find(o => (o.cf && norm(o.cf) === norm(cf)) || (o.nome && tokens(o.nome).every(t => nt.has(t)))) || null;
+  }
+
+  // ---------- elaborazione principale ----------
+  function analyze(records, classi, cfg) {
+    const bySez = new Map(classi.map(c => [c.idSezione, c]));
+    const byClasse = new Map(classi.map(c => [c.classe, c]));
+    const ignorati = new Map(); const stageEscluse = new Map();
+    const recs = [];
+    for (const r of records) {
+      const c = bySez.get(r.sez);
+      if (!c) { const k = r.nome; ignorati.set(k, (ignorati.get(k) || 0) + r.ore); continue; }
+      if (c.stageInizio && c.stageFine && r.data >= c.stageInizio && r.data <= c.stageFine) {
+        // ore firmate durante lo stage (dalle tutor): vanno su un altro file, qui non si contano
+        const k = r.cf; if (!stageEscluse.has(k)) stageEscluse.set(k, { nome: r.nome, classe: c.classe, ore: 0 }); stageEscluse.get(k).ore += r.ore; continue;
+      }
+      recs.push({ ...r, classe: c.classe });
+    }
+    // gruppi: stesso docente, stesso giorno, stessa ora di inizio
+    const slot = new Map();
+    for (const r of recs) { const k = r.doc + '|' + r.data + '|' + r.oi; if (!slot.has(k)) slot.set(k, []); slot.get(k).push(r); }
+    for (const list of slot.values()) {
+      const studs = [...new Set(list.map(x => x.cf))];
+      for (const r of list) {
+        r.nStud = studs.length; r.gruppo = studs.length > 1;
+        r.compagni = list.filter(x => x.cf !== r.cf).map(x => x.nome + ' (' + x.classe + ')').filter((v, i, a) => a.indexOf(v) === i);
+      }
+    }
+    // studenti
+    const st = new Map();
+    for (const r of recs) {
+      if (!st.has(r.cf)) st.set(r.cf, { cf: r.cf, nome: r.nome, classe: r.classe, ore: [] });
+      st.get(r.cf).ore.push(r);
+    }
+    const festivi = parseFestivi(cfg.festivi);
+    const isLesson = makeIsLesson(cfg, festivi);
+    const rif = cfg.dataRif;
+    // aggiungi studenti presenti solo negli override (nuovi)
+    for (const o of cfg.overrides || []) {
+      if (!o.nome) continue;
+      const found = [...st.values()].some(s => matchOverride([o], s.nome, s.cf));
+      if (!found && o.classe && byClasse.has(norm(o.classe))) {
+        const k = 'NUOVO:' + norm(o.nome); st.set(k, { cf: o.cf || '', nome: norm(o.nome), classe: norm(o.classe), ore: [], soloOverride: true });
+      }
+    }
+    for (const [cf, x] of stageEscluse) if (!st.has(cf)) st.set(cf, { cf, nome: x.nome, classe: x.classe, ore: [] });
+    const students = [];
+    for (const s of st.values()) {
+      s.ore.sort((a, b) => (a.data + a.oi).localeCompare(b.data + b.oi));
+      const cl = byClasse.get(s.classe) || {};
+      const anno = parseInt(s.classe, 10) || 1;
+      const q = anno <= 1 ? cfg.quota1 : cfg.quota2;
+      const ov = matchOverride(cfg.overrides || [], s.nome, s.cf);
+      const quota = { g: num(ov && ov.gruppo, q.g), i: num(ov && ov.individuali, q.i), t: num(ov && ov.tutor, q.t) };
+      const tot = quota.g + quota.i + quota.t;
+      // docente di sostegno principale = chi ha firmato più ore
+      const perDoc = {}; s.ore.forEach(r => perDoc[r.doc] = (perDoc[r.doc] || 0) + r.ore);
+      const docPrinc = (ov && ov.docente) ? norm(ov.docente) : (Object.entries(perDoc).sort((a, b) => b[1] - a[1])[0] || [''])[0];
+      s.ore.forEach(r => { r.tipo = r.gruppo ? 'GRUPPO' : (quota.t > 0 && docPrinc && r.doc !== docPrinc ? 'TUTOR' : 'INDIVIDUALE'); });
+      const stage = cl.stageInizio && cl.stageFine ? { inizio: cl.stageInizio, fine: cl.stageFine } : null;
+      const inizio = (ov && anyToIso(ov.inizio)) || cfg.inizioAnno;
+      const fine = fineFor(cfg, anno);
+      const giorniTot = countLessonDays(isLesson, inizio, fine, stage);
+      const giorniTrasc = countLessonDays(isLesson, inizio, rif < fine ? rif : fine, stage);
+      const fatte = { g: 0, i: 0, t: 0 }; let fatteTot = 0;
+      for (const r of s.ore) { if (r.data > rif) continue; const k = r.tipo === 'GRUPPO' ? 'g' : r.tipo === 'TUTOR' ? 't' : 'i'; fatte[k] += r.ore; fatteTot += r.ore; }
+      const settTot = giorniTot / 5, settTrasc = giorniTrasc / 5, settRim = (giorniTot - giorniTrasc) / 5;
+      const mediaDovuta = settTot > 0 ? tot / settTot : 0;
+      const dovuteOggi = giorniTot > 0 ? tot * giorniTrasc / giorniTot : 0;
+      const scarto = fatteTot - dovuteOggi;
+      const mediaEff = settTrasc > 0 ? fatteTot / settTrasc : 0;
+      const residue = tot - fatteTot;
+      const mediaNecessaria = settRim > 0 ? Math.max(0, residue) / settRim : null;
+      const toll = Math.max(cfg.tolleranzaOre || 0, dovuteOggi * (cfg.tolleranzaPerc || 0) / 100);
+      let stato;
+      if (fatteTot > tot) stato = 'SUPERATA';
+      else if (giorniTrasc === 0) stato = 'NON INIZIATO';
+      else if (scarto < -toll) stato = 'IN RITARDO';
+      else if (scarto > toll) stato = 'IN ANTICIPO';
+      else stato = 'IN LINEA';
+      const avvisi = [];
+      if (fatte.g > quota.g) avvisi.push('ore di gruppo oltre la quota (' + fatte.g + '/' + quota.g + ')');
+      if (fatte.i > quota.i) avvisi.push('ore individuali oltre la quota (' + fatte.i + '/' + quota.i + ')');
+      if (quota.t > 0 && fatte.t > quota.t) avvisi.push('ore con il tutor oltre la quota (' + fatte.t + '/' + quota.t + ')');
+      const oreStage = (stageEscluse.get(s.cf) || {}).ore || 0;
+      if (s.soloOverride) avvisi.push('non ancora presente nell\'esportazione');
+      students.push({ ...s, anno, quota, tot, docPrinc, perDoc, stage, inizio, giorniTot, giorniTrasc, settTot, settTrasc, settRim,
+        fatte, fatteTot, mediaDovuta, dovuteOggi, scarto, mediaEff, residue, mediaNecessaria, stato, avvisi, oreStage, fine, settore: settoreFor(cfg, s.classe), override: ov, corso: cl.corso || '' });
+    }
+    students.sort((a, b) => a.nome.localeCompare(b.nome));
+    // settimane
+    const weeks = []; for (let w = mondayOf(cfg.inizioAnno); w <= rif; w = iso(addDays(fromIso(w), 7))) weeks.push(w);
+    for (const s of students) {
+      s.sett = {};
+      for (const w of weeks) {
+        const end = iso(addDays(fromIso(w), 6));
+        const gl = countLessonDays(isLesson, w < s.inizio ? s.inizio : w, end < s.fine ? end : s.fine, s.stage);
+        const glNoStage = countLessonDays(isLesson, w, end, null);
+        s.sett[w] = { g: 0, i: 0, t: 0, tot: 0, giorni: gl, stage: !!(s.stage && glNoStage > 0 && gl === 0 && w <= s.stage.fine && end >= s.stage.inizio), chiusa: glNoStage === 0, dovute: s.giorniTot ? s.tot * gl / s.giorniTot : 0 };
+      }
+      for (const r of s.ore) { const w = mondayOf(r.data); const c = s.sett[w]; if (!c) continue; const k = r.tipo === 'GRUPPO' ? 'g' : r.tipo === 'TUTOR' ? 't' : 'i'; c[k] += r.ore; c.tot += r.ore; }
+    }
+    const dates = recs.map(r => r.data).sort();
+    return { students, weeks, ignorati: [...ignorati.entries()], stageEscluse: [...stageEscluse.values()], primaData: dates[0], ultimaData: dates[dates.length - 1], nOre: recs.reduce((a, r) => a + r.ore, 0), recs };
+  }
+  function fineFor(cfg, anno) { const f = cfg.fine || {}; return (anno <= 1 ? f.a1 : f.a2) || cfg.fineAnno; }
+  function settoreFor(cfg, classe) {
+    const lett = norm(classe).replace(/^\d+\s*/, '');
+    for (const [nome, lst] of Object.entries(cfg.settori || {})) if (String(lst).toUpperCase().split(/[\s,;]+/).filter(Boolean).some(l => lett.split(/[\/\s]+/).includes(l))) return nome;
+    return 'Altro';
+  }
+  const num = (v, d) => (v === '' || v == null || !isFinite(Number(v))) ? d : Number(v);
+
+  return { fineFor, settoreFor, readWorkbook, parseCodici, parseExport, analyze, parseFestivi, itDate, weekday, mondayOf, iso, fromIso, addDays, anyToIso, norm };
+})();
+if (typeof module !== 'undefined') module.exports = Core;
+
+/* ---------- pagina ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = (n, d = 1) => (n == null || !isFinite(n)) ? '—' : (Math.round(n * 10 ** d) / 10 ** d).toLocaleString('it-IT', { maximumFractionDigits: d });
+const fmtS = n => { const r = Math.round(n * 10) / 10; return (r > 0 ? '+' : '') + fmt(r === 0 ? 0 : r); };
+const MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
+const fmtDate = iso => { if (!iso) return ''; const [y, m, d] = iso.split('-'); return `${+d} ${MESI[m - 1]} ${y}`; };
+const shortDate = iso => { if (!iso) return ''; const [, m, d] = iso.split('-'); return `${+d} ${MESI[m - 1].slice(0, 3)}`; };
+const weekLabel = w => shortDate(w) + ' – ' + shortDate(Core.iso(Core.addDays(Core.fromIso(w), 5)));
+
+const ICO_MSG = {
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/>',
+  warn: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/>',
+  ok: '<path d="m5 12 5 5 9-10"/>',
+};
+// tipo: '' (informazione), 'warn' (avviso), 'ok', oppure true per un errore. html: testo già sicuro
+function callout(html, tipo) {
+  const cls = tipo === true ? 'err' : tipo || '';
+  return `<div class="callout ${cls}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICO_MSG[cls === 'err' ? 'warn' : cls || 'info']}</svg><span>${html}</span></div>`;
+}
+function showMsg(text, tipo) { $('msg').innerHTML = text ? callout(esc(text), tipo) : ''; }
+function fileCaricato(zoneId, nameId, nome, flash = true) {
+  $(nameId).textContent = nome;
+  const z = $(zoneId);
+  z.classList.add('loaded'); if (flash) { z.classList.remove('flash'); void z.offsetWidth; z.classList.add('flash'); }
+}
+
+// ---------- impostazioni (salvate in questo browser) ----------
+const KEY = 'checkSostegno.v3';
+const DEFAULTS = {
+  inizioAnno: '2026-09-14', fineAnno: '2027-05-31', sabato: false,
+  fine: { a1: '2027-05-31', a2: '2027-05-21' },
+  settori: { Benessere: 'A, E, T', Ristorazione: 'B, C, P', Digital: 'D, G, M, K' },
+  quota1: { g: 47, i: 30, t: 0 }, quota2: { g: 47, i: 25, t: 5 },
+  tolleranzaPerc: 10, tolleranzaOre: 2,
+  festivi: [
+    '07/12/2026                # Sant\'Ambrogio (Milano)',
+    '08/12/2026                # Immacolata',
+    '23/12/2026 - 06/01/2027   # Vacanze di Natale',
+    '11/02/2027 - 12/02/2027   # Carnevale ambrosiano (da verificare)',
+    '25/03/2027 - 30/03/2027   # Vacanze di Pasqua'].join('\n'),
+  overrides: [],
+  dataRif: '', codici: null, codiciNome: ''
+};
+const clone = o => JSON.parse(JSON.stringify(o));
+let cfg;
+try { cfg = Object.assign(clone(DEFAULTS), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { cfg = clone(DEFAULTS); }
+try { // le versioni precedenti della pagina: si recupera solo il file dei codici
+  if (!cfg.codici) for (const k of ['checkSostegno.v2', 'checkSostegno.v1']) { const o = JSON.parse(localStorage.getItem(k) || 'null'); if (o?.codici) { cfg.codici = o.codici; cfg.codiciNome = o.codiciNome; break; } }
+} catch {}
+const syncFine = () => { cfg.fineAnno = [cfg.fine.a1, cfg.fine.a2].filter(Boolean).sort().pop() || DEFAULTS.fineAnno; };
+const save = () => { syncFine(); try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch {} };
+syncFine();
+
+const state = { records: null, expName: '', result: null, rifAuto: '', week: '', stud: '', settore: 'TUTTI', mostra: 'tot' };
+
+// ---------- caricamento ----------
+function setupDrop(zoneId, inputId, handler) {
+  const zone = $(zoneId), input = $(inputId);
+  input.addEventListener('change', () => input.files.length && handler(input.files[0]));
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('over'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('over'));
+  zone.addEventListener('drop', e => { e.preventDefault(); zone.classList.remove('over'); if (e.dataTransfer.files.length) handler(e.dataTransfer.files[0]); });
+}
+setupDrop('dropExp', 'inExp', async f => {
+  try {
+    state.records = Core.parseExport(await Core.readWorkbook(await f.arrayBuffer()));
+    state.expName = f.name; cfg.dataRif = ''; save();
+    fileCaricato('dropExp', 'nameExp', f.name); showMsg(''); render();
+  } catch (e) { showMsg('Non riesco a leggere l\'esportazione: ' + e.message, true); }
+});
+setupDrop('dropCod', 'inCod', async f => {
+  try {
+    cfg.codici = Core.parseCodici(await Core.readWorkbook(await f.arrayBuffer())); cfg.codiciNome = f.name; save();
+    fileCaricato('dropCod', 'nameCod', f.name); showMsg(''); render();
+  } catch (e) { showMsg('Non riesco a leggere il file dei codici: ' + e.message, true); }
+});
+
+document.querySelectorAll('#tabs button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('#tabs button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  ['settimana', 'media', 'totali', 'studente', 'impostazioni'].forEach(t => $('tab-' + t).classList.toggle('hidden', t !== b.dataset.tab));
+}));
+function vaiA(tab) { document.querySelector(`#tabs [data-tab="${tab}"]`).click(); window.scrollTo({ top: $('tabs').offsetTop - 10 }); }
+document.querySelectorAll('.sel-settore').forEach(s => s.addEventListener('change', () => { state.settore = s.value; render(); }));
+$('selWeek').addEventListener('change', e => { state.week = e.target.value; render(); });
+$('selStud').addEventListener('change', e => { state.stud = e.target.value; render(); });
+$('onlyLate').addEventListener('change', render);
+$('showChecked').addEventListener('change', render);
+$('inRif').addEventListener('change', e => { cfg.dataRif = e.target.value === state.rifAuto ? '' : e.target.value; save(); render(); });
+document.querySelectorAll('#segTot button').forEach(b => b.addEventListener('click', () => {
+  state.mostra = b.dataset.m; document.querySelectorAll('#segTot button').forEach(x => x.setAttribute('aria-pressed', x === b)); render();
+}));
+document.addEventListener('click', e => {
+  const r = e.target.closest('tr[data-stud]'); if (r && !e.target.closest('input,button,a')) { state.stud = r.dataset.stud; render(); vaiA('studente'); }
+  if (e.target.closest('[data-export]')) esporta();
+});
+$('btnReset').addEventListener('click', () => {
+  if (!confirm('Ripristinare calendario, ore spettanti, settori e accordi ai valori iniziali? Il file dei codici corsi resta caricato.')) return;
+  cfg = Object.assign(clone(DEFAULTS), { codici: cfg.codici, codiciNome: cfg.codiciNome }); save(); render();
+});
+
+// ---------- calcolo ----------
+function compute() {
+  state.result = null;
+  if (!state.records || !cfg.codici) return;
+  const last = state.records.map(r => r.data).sort().pop() || cfg.inizioAnno;
+  state.rifAuto = Core.iso(Core.addDays(Core.fromIso(Core.mondayOf(last)), 5)); // sabato della settimana dell'ultima firma
+  if (state.rifAuto > cfg.fineAnno) state.rifAuto = cfg.fineAnno;
+  const rif = cfg.dataRif || state.rifAuto;
+  const R = Core.analyze(state.records, cfg.codici, Object.assign({}, cfg, { dataRif: rif }));
+  R.rif = rif;
+  if (!state.week || !R.weeks.includes(state.week)) state.week = R.weeks[R.weeks.length - 1];
+  state.result = R;
+}
+const sid = s => s.cf || s.nome;
+const STATI = { 'IN RITARDO': ['In ritardo', 'b-err'], 'IN LINEA': ['In linea', 'b-ok'], 'IN ANTICIPO': ['In anticipo', 'b-info'], 'SUPERATA': ['Quota superata', 'b-warn'], 'NON INIZIATO': ['Non ancora iniziato', 'b-sub'] };
+const badgeStato = s => `<span class="badge ${STATI[s][1]}">${STATI[s][0]}</span>`;
+const TIPI_ORA = { GRUPPO: ['Gruppo', 'b-warn'], INDIVIDUALE: ['Individuale', 'b-ok'], TUTOR: ['Tutor', 'b-info'] };
+const settoreTxt = () => state.settore === 'TUTTI' ? 'tutti i settori' : 'settore ' + state.settore;
+// raggruppa per classe, nell'ordine delle classi
+function perClasse(list) {
+  const m = new Map();
+  for (const s of [...list].sort((a, b) => a.classe.localeCompare(b.classe, 'it', { numeric: true }) || a.nome.localeCompare(b.nome))) {
+    if (!m.has(s.classe)) m.set(s.classe, []); m.get(s.classe).push(s);
+  }
+  return m;
+}
+
+function render() {
+  if (cfg.codici && !$('nameCod').textContent) fileCaricato('dropCod', 'nameCod', (cfg.codiciNome || 'Codici corsi') + ' (ricordato)', false);
+  compute();
+  const R = state.result;
+  renderImpostazioni();
+  if (!R) {
+    if (state.records && !cfg.codici) showMsg('Manca il file dei codici corsi (riquadro 2): serve per sapere la classe e i periodi di stage.', 'warn');
+    else if (cfg.codici && !state.records) $('dayLabel').textContent = 'Carica l\'esportazione delle firme di sostegno (riquadro 1)';
+    return;
+  }
+  $('results').classList.remove('hidden');
+  $('dayLabel').textContent = `Situazione al ${Core.weekday(R.rif)} ${fmtDate(R.rif)} · ultima firma il ${fmtDate(R.ultimaData)}`;
+  document.querySelectorAll('.sel-settore').forEach(sel => {
+    sel.innerHTML = '<option value="TUTTI">Tutti i settori</option>' + Object.entries(cfg.settori).map(([n, l]) => `<option value="${esc(n)}"${state.settore === n ? ' selected' : ''}>${esc(n)} (${esc(l)})</option>`).join('');
+  });
+  R.vis = R.students.filter(s => state.settore === 'TUTTI' || s.settore === state.settore);
+  renderSummary(R);
+  renderSettimana(R); renderMedia(R); renderTotali(R); renderStudente(R);
+}
+
+// ---------- riepilogo in alto ----------
+function renderSummary(R) {
+  const list = R.vis;
+  const nomi = st => list.filter(s => s.stato === st).map(s => `${s.nome} (${s.classe})`).join('\n');
+  const sum = k => list.reduce((a, s) => a + s.fatte[k], 0);
+  const k = [`<div class="kpi"><b>${list.length}</b><span>studenti · ${esc(settoreTxt())}</span></div>`,
+    `<div class="kpi" tabindex="0" data-tip="${esc(`Individuali ${sum('i')} · di gruppo ${sum('g')} · con il tutor ${sum('t')}`)}"><b>${fmt(list.reduce((a, s) => a + s.fatteTot, 0))}</b><span>ore firmate da inizio anno</span></div>`];
+  for (const st of ['IN RITARDO', 'SUPERATA', 'IN ANTICIPO', 'IN LINEA', 'NON INIZIATO']) {
+    const n = list.filter(s => s.stato === st).length;
+    if (n) k.push(`<div class="kpi" tabindex="0" data-tip="${esc(nomi(st))}"><b>${n}</b><span><i class="dot t-${{ 'IN RITARDO': 'R', SUPERATA: 'O', 'IN ANTICIPO': 'B', 'IN LINEA': 'G', 'NON INIZIATO': 'A' }[st]}"></i>${STATI[st][0]}</span></div>`);
+  }
+  $('summary').innerHTML = k.join('');
+}
+
+// ---------- tab Settimana ----------
+function renderSettimana(R) {
+  $('selWeek').innerHTML = R.weeks.slice().reverse().map(w => `<option value="${w}"${w === state.week ? ' selected' : ''}>${weekLabel(w)}</option>`).join('');
+  const w = state.week;
+  $('ptSettimana').textContent = `Ore di sostegno della settimana ${weekLabel(w)} — ${settoreTxt()}`;
+  let html = '';
+  const tutti = R.vis.map(s => s.sett[w]).filter(Boolean);
+  if (tutti.length && tutti.every(c => c.chiusa)) html += callout('In questa settimana la scuola è chiusa secondo il calendario delle impostazioni.', '');
+  const sotto = R.vis.filter(s => { const c = s.sett[w]; return c && c.dovute > 0 && c.tot < c.dovute * .5; });
+  if (sotto.length) html += callout(`Meno della metà delle ore spettanti nella settimana: ${sotto.map(s => esc(s.nome) + ' (' + esc(s.classe) + ')').join(', ')}`, 'warn');
+  for (const [classe, list] of perClasse(R.vis)) {
+    const tot = list.reduce((a, s) => a + s.sett[w].tot, 0);
+    const c0 = list[0];
+    html += `<div class="card"><h3 class="h">${esc(classe)} <span class="note">${fmt(tot)} or${tot === 1 ? 'a' : 'e'} firmate${c0.stage && w <= c0.stage.fine && Core.iso(Core.addDays(Core.fromIso(w), 6)) >= c0.stage.inizio ? ' · in stage' : ''}</span></h3>
+      <div class="table-wrap"><table><colgroup><col><col style="width:90px"><col style="width:80px"><col style="width:70px"><col style="width:70px"><col style="width:100px"><col style="width:90px"><col style="width:20%"></colgroup>
+      <thead><tr><th>Studente</th><th class="n">Individuali</th><th class="n">Gruppo</th><th class="n">Tutor</th><th class="n">Totale</th><th class="n">Spettanti</th><th class="n">Differenza</th><th>Note</th></tr></thead><tbody>
+      ${list.map(s => { const c = s.sett[w]; const d = c.tot - c.dovute;
+        const note = c.stage ? '<span class="badge b-sub">In stage</span>' : c.chiusa ? '<span class="sm">scuola chiusa</span>' : w < Core.mondayOf(s.inizio) ? '<span class="sm">sostegno non ancora iniziato</span>' : (c.giorni > 0 && c.giorni < 5 ? `<span class="sm">${c.giorni} giorni di lezione</span>` : '');
+        return `<tr class="click" data-stud="${esc(sid(s))}"><td><b>${esc(s.nome)}</b></td><td class="n">${fmt(c.i)}</td><td class="n">${fmt(c.g)}</td><td class="n">${fmt(c.t)}</td><td class="n"><b>${fmt(c.tot)}</b></td><td class="n">${fmt(c.dovute)}</td><td class="n ${c.dovute > 0 && c.tot < c.dovute * .5 ? 't-R' : d > 0 ? 't-B' : ''}">${c.dovute || c.tot ? fmtS(d) : '—'}</td><td>${note}</td></tr>`; }).join('')}
+      </tbody></table></div></div>`;
+  }
+  if (R.stageEscluse.length) html += `<p class="note">Ore firmate durante lo stage, non contate perché vanno sul file delle tutor: ${R.stageEscluse.map(x => esc(x.nome) + ' (' + fmt(x.ore) + ')').join(', ')}.</p>`;
+  if (R.ignorati.length) html += `<p class="note">Non conteggiati (la classe non ha il codice corso): ${R.ignorati.map(([n, o]) => esc(n) + ' (' + o + ' ore)').join(', ')}.</p>`;
+  $('settimana').innerHTML = html || '<p class="empty">Nessuno studente con sostegno in questo settore.</p>';
+}
+
+// ---------- tab Media settimanale ----------
+function renderMedia(R) {
+  const rif = $('inRif'); rif.value = R.rif; rif.min = cfg.inizioAnno; rif.max = cfg.fineAnno;
+  $('ptMedia').textContent = `Media settimanale di sostegno al ${fmtDate(R.rif)} — ${settoreTxt()}`;
+  const only = $('onlyLate').checked;
+  let html = callout(`<b>Come si calcola.</b> Le settimane di lezione vanno dall'inizio del sostegno alla fine delle lezioni (1° anno ${Core.itDate(cfg.fine.a1)}, dal 2° al 4° anno ${Core.itDate(cfg.fine.a2)}), tolti weekend, vacanze e il periodo di stage della classe. Le ore firmate durante lo stage non si contano: vanno sul file delle tutor. <b>Media dovuta</b> = ore spettanti ÷ settimane di lezione. <b>Dovute a oggi</b> = media dovuta × settimane già trascorse. Lo studente è <b>in linea</b> se lo scarto resta entro il ${cfg.tolleranzaPerc}% (minimo ${cfg.tolleranzaOre} ore).`, '');
+  const okClassi = [];
+  for (const [classe, all] of perClasse(R.vis)) {
+    const list = only ? all.filter(s => s.stato === 'IN RITARDO') : all;
+    if (!list.length) { if (only) okClassi.push(classe); continue; }
+    const nr = all.filter(s => s.stato === 'IN RITARDO').length, st = all[0].stage;
+    html += `<div class="card"><h3 class="h">${esc(classe)} <span class="note">${st ? 'stage dal ' + Core.itDate(st.inizio) + ' al ' + Core.itDate(st.fine) : 'nessuno stage'} · fine lezioni ${Core.itDate(all[0].fine)}${nr ? ` · ${nr} in ritardo` : ''}</span></h3>
+      <div class="table-wrap"><table class="auto" style="min-width:980px"><thead><tr><th>Studente</th><th class="n">Spettanti<br>G / I / T</th><th class="n">Settimane<br>di lezione</th><th class="n">Media sett.<br>dovuta</th><th class="n">Media sett.<br>effettiva</th><th class="n">Dovute<br>a oggi</th><th class="n">Svolte<br>a oggi</th><th class="n">Scarto</th><th class="n">Residue</th><th class="n">Media sett.<br>da ora</th><th>Esito</th></tr></thead><tbody>
+      ${list.map(s => `<tr class="click" data-stud="${esc(sid(s))}"><td><b>${esc(s.nome)}</b>${s.override ? `<div class="sm" title="${esc(s.override.note || '')}">accordo: ${esc(s.override.note || 'quote personalizzate')}</div>` : ''}</td>
+        <td class="n">${s.quota.g} / ${s.quota.i} / ${s.quota.t}<div class="sm">${s.tot} ore</div></td><td class="n">${fmt(s.settTot)}<div class="sm">${fmt(s.settTrasc)} trascorse</div></td>
+        <td class="n"><b>${fmt(s.mediaDovuta, 2)}</b></td><td class="n">${fmt(s.mediaEff, 2)}</td><td class="n">${fmt(s.dovuteOggi)}</td><td class="n"><b>${fmt(s.fatteTot)}</b><div class="sm">${s.fatte.g} G · ${s.fatte.i} I · ${s.fatte.t} T</div></td>
+        <td class="n ${s.scarto < 0 ? 't-R' : 't-B'}">${fmtS(s.scarto)}</td><td class="n">${fmt(s.residue)}</td><td class="n">${s.mediaNecessaria == null ? '—' : fmt(s.mediaNecessaria, 2)}</td>
+        <td>${badgeStato(s.stato)}${s.avvisi.map(a => `<span class="badge b-warn">${esc(a)}</span>`).join('')}${s.oreStage ? `<div class="sm">${fmt(s.oreStage)} ore in stage escluse</div>` : ''}</td></tr>`).join('')}
+      </tbody></table></div></div>`;
+  }
+  if (only && okClassi.length) html = html.replace('</span></div>', '</span></div>' + callout(`Nessuno in ritardo: ${okClassi.join(', ')}`, 'ok'));
+  $('media').innerHTML = html;
+}
+
+// ---------- tab Totali settimanali ----------
+function renderTotali(R) {
+  const k = state.mostra, nomeK = { tot: 'totali', i: 'individuali', g: 'di gruppo', t: 'con il tutor' }[k];
+  $('ptTotali').textContent = `Ore ${nomeK} per settimana — ${settoreTxt()}`;
+  const colTot = R.weeks.map(() => 0);
+  let rows = '';
+  for (const [classe, list] of perClasse(R.vis)) {
+    rows += `<tr class="grp"><td colspan="${R.weeks.length + 4}">${esc(classe)}</td></tr>`;
+    for (const s of list) {
+      rows += `<tr class="click" data-stud="${esc(sid(s))}"><td><b>${esc(s.nome)}</b></td>`;
+      R.weeks.forEach((w, i) => {
+        const c = s.sett[w], v = c[k]; colTot[i] += v;
+        const tip = `${weekLabel(w)}: ${c.i} individuali, ${c.g} di gruppo, ${c.t} con il tutor · spettanti ${fmt(c.dovute)}`;
+        if (c.stage && !v) rows += `<td class="st" title="${esc(tip)}">stage</td>`;
+        else if ((c.chiusa || c.giorni === 0) && !v) rows += `<td class="cl" title="${esc(tip)}">·</td>`;
+        else rows += `<td class="${k === 'tot' && c.dovute > 0 ? (v < c.dovute * .5 ? 'lo' : v >= c.dovute * .9 ? 'ok' : '') : ''}" title="${esc(tip)}">${fmt(v)}</td>`;
+      });
+      rows += `<td><b>${fmt(k === 'tot' ? s.fatteTot : s.fatte[k])}</b></td><td>${k === 'tot' ? fmt(s.mediaEff, 2) : ''}</td><td>${k === 'tot' ? fmt(s.mediaDovuta, 2) : ''}</td></tr>`;
+    }
+  }
+  $('totali').innerHTML = R.vis.length ? `<div class="card"><h3 class="h">Ore ${nomeK} per settimana <span class="note">passa sopra una cella per il dettaglio</span></h3><div class="table-wrap"><table class="auto mx">
+    <thead><tr><th>Studente</th>${R.weeks.map(w => `<th title="${weekLabel(w)}">${shortDate(w)}</th>`).join('')}<th>Totale</th><th>Media<br>effettiva</th><th>Media<br>dovuta</th></tr></thead>
+    <tbody>${rows}</tbody><tfoot><tr><td>Totale ore</td>${colTot.map(v => `<td>${fmt(v)}</td>`).join('')}<td>${fmt(colTot.reduce((a, b) => a + b, 0))}</td><td></td><td></td></tr></tfoot></table></div>
+    <div class="legend"><span><i style="background:var(--G)"></i>almeno il 90% delle ore spettanti nella settimana</span><span><i style="background:var(--R)"></i>meno della metà</span><span><i style="background:var(--surface-2)"></i>stage o scuola chiusa</span></div></div>`
+    : '<p class="empty">Nessuno studente con sostegno in questo settore.</p>';
+}
+
+// ---------- riscontro sul cartaceo (spunte salvate in questo browser) ----------
+const CHECK_KEY = 'checkSostegno.cartaceo';
+let checks; try { checks = JSON.parse(localStorage.getItem(CHECK_KEY) || '{}'); } catch { checks = {}; }
+const saveChecks = () => { try { localStorage.setItem(CHECK_KEY, JSON.stringify(checks)); } catch {} };
+const oraKey = (s, r) => [s.cf || s.nome, r.data, r.oi, r.doc].join('|');
+const oggi = () => { const d = new Date(); return Core.iso(new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()))); };
+// ultima ora spuntata e prima ora da controllare dopo di essa
+function statoCartaceo(s) {
+  const fatte = s.ore.filter(r => checks[oraKey(s, r)]);
+  const ultima = fatte.length ? fatte[fatte.length - 1] : null;
+  const daFare = s.ore.filter(r => !checks[oraKey(s, r)]);
+  const dopo = ultima ? daFare.filter(r => (r.data + r.oi) > (ultima.data + ultima.oi)) : daFare;
+  const prima = ultima ? daFare.filter(r => (r.data + r.oi) < (ultima.data + ultima.oi)) : [];
+  const ultimoCheck = fatte.map(r => checks[oraKey(s, r)]).sort().pop() || null;
+  return { nFatte: fatte.length, daFare: daFare.length, ultima, dopo, prima, ultimoCheck, dal: ultima ? Core.iso(Core.addDays(Core.fromIso(ultima.data), 1)) : null };
+}
+document.addEventListener('change', e => {
+  const cb = e.target.closest('input[data-chk]'); if (!cb) return;
+  if (cb.checked) checks[cb.dataset.chk] = oggi(); else delete checks[cb.dataset.chk];
+  saveChecks(); render();
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-chkweek]'); if (!b) return;
+  const keys = b.dataset.chkweek.split('\n'); const on = b.dataset.on === '1';
+  keys.forEach(k => { if (on) checks[k] = checks[k] || oggi(); else delete checks[k]; });
+  saveChecks(); render();
+});
+
+// ---------- tab Studente ----------
+function renderStudente(R) {
+  if (!R.vis.length) { $('selStud').innerHTML = ''; $('studente').innerHTML = '<p class="empty">Nessuno studente con sostegno in questo settore.</p>'; return; }
+  if (!state.stud || !R.vis.some(s => sid(s) === state.stud)) state.stud = sid(R.vis[0]);
+  $('selStud').innerHTML = [...perClasse(R.vis)].map(([c, l]) => `<optgroup label="${esc(c)}">${l.map(s => { const n = statoCartaceo(s).daFare; return `<option value="${esc(sid(s))}"${sid(s) === state.stud ? ' selected' : ''}>${esc(s.nome)}${s.ore.length ? (n ? ` · ${n} da controllare` : ' · tutto controllato') : ''}</option>`; }).join('')}</optgroup>`).join('');
+  const s = R.vis.find(x => sid(x) === state.stud);
+  const cart = statoCartaceo(s);
+  const tutte = $('showChecked').checked;
+  $('ptStudente').textContent = `Ore di sostegno di ${s.nome} (${s.classe})${!tutte && cart.dal ? ' firmate dal ' + Core.itDate(cart.dal) : ''} — situazione al ${fmtDate(R.rif)}`;
+  const exp = s.giorniTot ? Math.min(100, s.giorniTrasc / s.giorniTot * 100) : 0;
+  const bar = (lab, f, q, k) => `<div class="pbox ${k}"><div class="l"><b>${lab}</b><span class="num">${fmt(f)} / ${q}${f > q ? ' <span class="t-R">oltre la quota</span>' : ''}</span></div><div class="prog"><i style="width:${q ? Math.min(100, f / q * 100) : (f ? 100 : 0)}%"></i><b style="left:${exp}%" title="Dove dovrebbe essere oggi"></b></div></div>`;
+  let html = `<div class="card"><h3 class="h">${esc(s.nome)} ${badgeStato(s.stato)} <span class="note">${esc(s.classe)}${s.corso ? ' · ' + esc(s.corso) : ''} · ${s.anno}° anno${s.stage ? ' · stage dal ' + Core.itDate(s.stage.inizio) + ' al ' + Core.itDate(s.stage.fine) : ''}${s.inizio !== cfg.inizioAnno ? ' · sostegno dal ' + Core.itDate(s.inizio) : ''}</span></h3><div class="pad">
+    ${s.override?.note ? callout('<b>Accordo:</b> ' + esc(s.override.note), '') : ''}
+    <div class="kpis"><div class="kpi"><b>${fmt(s.fatteTot)}<small class="sm"> / ${s.tot}</small></b><span>ore svolte</span></div><div class="kpi"><b>${fmt(s.mediaDovuta, 2)}</b><span>media settimanale dovuta</span></div><div class="kpi"><b>${fmt(s.mediaEff, 2)}</b><span>media settimanale effettiva</span></div><div class="kpi"><b>${fmtS(s.scarto)}</b><span>scarto sulle ${fmt(s.dovuteOggi)} ore dovute a oggi</span></div><div class="kpi"><b>${s.mediaNecessaria == null ? '—' : fmt(s.mediaNecessaria, 2)}</b><span>ore a settimana da qui a fine lezioni</span></div></div>
+    <div class="grid-3">${bar('Di gruppo', s.fatte.g, s.quota.g, 'k-arancione')}${bar('Individuali', s.fatte.i, s.quota.i, 'k-verde')}${s.quota.t || s.fatte.t ? bar('Con il tutor', s.fatte.t, s.quota.t, 'k-blu') : ''}</div>
+    <p class="note">La lineetta nera indica dove dovrebbe essere oggi. Docente di sostegno: <span class="code">${esc(s.docPrinc || '—')}</span>${Object.keys(s.perDoc).length > 1 ? ' · altri docenti: ' + Object.entries(s.perDoc).filter(([d]) => d !== s.docPrinc).map(([d, n]) => `<span class="code">${esc(d)}</span> (${n} ore)`).join(', ') : ''}</p>
+    ${s.oreStage ? callout(`${fmt(s.oreStage)} ore firmate durante lo stage non sono contate qui: vanno sul file delle tutor.`, '') : ''}
+    ${s.avvisi.length ? callout(s.avvisi.map(esc).join('<br>'), 'warn') : ''}</div></div>`;
+  // riquadro del riscontro sul cartaceo
+  if (s.ore.length) {
+    let t;
+    if (!cart.nFatte) t = `<b>Nessuna ora ancora controllata sul cartaceo.</b> Spunta la casella "Cartaceo" di ogni ora che trovi sul registro: le ore spuntate vengono archiviate e la prossima volta ripartirai da quelle successive.`;
+    else if (!cart.daFare) t = `<b>Tutte le ${cart.nFatte} ore sono controllate</b>, fino a quella di ${Core.weekday(cart.ultima.data)} ${Core.itDate(cart.ultima.data)}. Ultimo controllo il ${Core.itDate(cart.ultimoCheck)}.`;
+    else t = `<b>Da controllare dal ${Core.weekday(cart.dal)} ${Core.itDate(cart.dal)}:</b> ${cart.dopo.length} or${cart.dopo.length === 1 ? 'a' : 'e'} firmat${cart.dopo.length === 1 ? 'a' : 'e'} dopo l'ultima controllata (${Core.weekday(cart.ultima.data)} ${Core.itDate(cart.ultima.data)} ${esc(cart.ultima.oi)}). Ultimo controllo il ${Core.itDate(cart.ultimoCheck)} · ${cart.nFatte} ore archiviate.`;
+    html += callout(t, cart.daFare ? '' : 'ok');
+    if (cart.prima.length) html += callout(`${cart.prima.length} or${cart.prima.length === 1 ? 'a' : 'e'} prima dell'ultima controllata non ${cart.prima.length === 1 ? 'è spuntata' : 'sono spuntate'}: ${cart.prima.map(r => Core.itDate(r.data) + ' ' + esc(r.oi)).join(', ')}. Restano visibili qui sotto.`, 'warn');
+  } else html += '<p class="empty">Nessuna ora firmata per questo studente nell\'esportazione.</p>';
+  const perSett = new Map(); for (const r of s.ore) { const w = Core.mondayOf(r.data); if (!perSett.has(w)) perSett.set(w, []); perSett.get(w).push(r); }
+  let archiviate = 0;
+  for (const [w, ore] of perSett) {
+    const vis = tutte ? ore : ore.filter(r => !checks[oraKey(s, r)]);
+    archiviate += ore.length - vis.length;
+    if (!vis.length) continue;
+    const c = s.sett[w], keys = ore.map(r => oraKey(s, r)), tutteOk = keys.every(k => checks[k]);
+    html += `<div class="card"><h3 class="h">Settimana ${weekLabel(w)} <span class="note">${c ? `${fmt(c.tot)} ore · ${c.i} individuali, ${c.g} di gruppo, ${c.t} con il tutor` : ''}</span>
+      <button type="button" class="btn btn-g btn-s no-print" style="margin-left:auto" data-chkweek="${esc(keys.join('\n'))}" data-on="${tutteOk ? '0' : '1'}">${tutteOk ? 'Togli le spunte della settimana' : 'Spunta tutta la settimana'}</button></h3>
+      <div class="table-wrap"><table><colgroup><col style="width:120px"><col style="width:110px"><col style="width:110px"><col style="width:24%"><col style="width:150px"><col><col class="c-check"></colgroup>
+      <thead><tr><th>Data</th><th>Orario</th><th>Tipo</th><th>Svolta insieme a</th><th>Docente</th><th>Argomento</th><th class="check">Cartaceo</th></tr></thead><tbody>
+      ${vis.map(r => { const k = oraKey(s, r), ck = checks[k]; return `<tr class="${ck ? 'row-ok' : ''}"><td class="ora">${Core.weekday(r.data).slice(0, 3)} ${Core.itDate(r.data).slice(0, 5)}</td><td class="ora">${esc(r.oi)}–${esc(r.of)}</td><td><span class="badge ${TIPI_ORA[r.tipo][1]}">${TIPI_ORA[r.tipo][0]}</span></td><td>${r.compagni.length ? r.compagni.map(esc).join('<br>') : '<span class="sm">—</span>'}</td><td><span class="code">${esc(r.doc)}</span></td><td>${r.contenuti ? esc(r.contenuti) : '<span class="badge b-err">Argomento mancante</span>'}</td>
+        <td class="check"><label class="chk" title="${ck ? 'Controllata il ' + Core.itDate(ck) + '. Togli la spunta per ricontrollarla.' : 'Spunta quando l\'hai trovata sul cartaceo'}"><input type="checkbox" data-chk="${esc(k)}"${ck ? ' checked' : ''} aria-label="Controllata sul cartaceo"><span class="box"></span>${ck ? `<span class="sm">${Core.itDate(ck).slice(0, 5)}</span>` : ''}</label></td></tr>`; }).join('')}
+      </tbody></table></div></div>`;
+  }
+  if (!tutte && archiviate) html += `<p class="note no-print">${archiviate} ore già controllate sono archiviate e nascoste. Attiva "Mostra anche le ore controllate" per rivederle o togliere la spunta.</p>`;
+  if (!tutte && s.ore.length && !cart.daFare) html += '<p class="empty">Niente da controllare: tutte le ore firmate sono già state riscontrate sul cartaceo.</p>';
+  $('studente').innerHTML = html;
+}
+
+// ---------- tab Impostazioni ----------
+function renderImpostazioni() {
+  const num = (id, v, lab) => `<div class="field"><label for="${id}">${lab}</label><input type="number" min="0" step="1" id="${id}" value="${esc(v)}"></div>`;
+  let h = `<div class="card"><h3 class="h">Anno formativo</h3><div class="pad"><div class="grid-3">
+      <div class="field"><label for="sIni">Inizio lezioni</label><input type="date" id="sIni" value="${cfg.inizioAnno}"></div>
+      <div class="field"><label for="sF1">Fine lezioni 1° anno</label><input type="date" id="sF1" value="${cfg.fine.a1}"></div>
+      <div class="field"><label for="sF2">Fine lezioni dal 2° al 4° anno</label><input type="date" id="sF2" value="${cfg.fine.a2}"></div>
+      <label class="sw" style="align-self:end"><input type="checkbox" id="sSab"${cfg.sabato ? ' checked' : ''}><span class="track"><span></span></span>Lezioni anche il sabato</label></div>
+    <div class="field"><label for="sFest">Vacanze e giorni di chiusura</label><textarea id="sFest" rows="6">${esc(cfg.festivi)}</textarea><span class="hint">Una riga per giorno o per periodo (gg/mm/aaaa oppure gg/mm/aaaa - gg/mm/aaaa). Dopo # puoi scrivere una nota.</span></div></div></div>`;
+  h += `<div class="card"><h3 class="h">Settori <span class="note">lettere delle classi, separate da virgola</span></h3><div class="pad"><div class="grid-3">${Object.entries(cfg.settori).map(([n, l], i) => `<div class="field"><label for="set${i}">${esc(n)}</label><input id="set${i}" value="${esc(l)}"></div>`).join('')}</div></div></div>`;
+  h += `<div class="card"><h3 class="h">Ore spettanti</h3><div class="pad"><div class="grid-3">
+      <div class="pbox"><b>1° anno</b>${num('q1g', cfg.quota1.g, 'Gruppo')}${num('q1i', cfg.quota1.i, 'Individuali')}${num('q1t', cfg.quota1.t, 'Con il tutor')}</div>
+      <div class="pbox"><b>Dal 2° al 4° anno</b>${num('q2g', cfg.quota2.g, 'Gruppo')}${num('q2i', cfg.quota2.i, 'Individuali')}${num('q2t', cfg.quota2.t, 'Con il tutor')}</div>
+      <div class="pbox"><b>Margine "in linea"</b>${num('tp', cfg.tolleranzaPerc, 'Percentuale')}${num('to', cfg.tolleranzaOre, 'Minimo in ore')}</div></div>
+    <p class="note">Un'ora è <b>di gruppo</b> quando lo stesso docente firma per più studenti nello stesso giorno e alla stessa ora. Dal 2° anno, le ore individuali firmate da un docente diverso da quello di sostegno principale (chi ha firmato più ore) sono <b>ore con il tutor</b>.</p></div></div>`;
+  h += `<div class="card"><h3 class="h">Accordi per singoli studenti <span class="note">sostituiscono le ore spettanti standard</span></h3><div class="table-wrap"><table class="auto ov" style="min-width:900px">
+      <thead><tr><th>Studente (cognome e nome)</th><th>Classe</th><th>Gruppo</th><th>Individuali</th><th>Tutor</th><th>Inizio sostegno</th><th>Nota</th><th></th></tr></thead><tbody>
+      ${cfg.overrides.map((o, i) => `<tr data-i="${i}"><td><input data-k="nome" value="${esc(o.nome)}" aria-label="Studente"></td><td style="width:70px"><input data-k="classe" value="${esc(o.classe)}" aria-label="Classe"></td>
+        ${['gruppo', 'individuali', 'tutor'].map(k => `<td style="width:84px"><input type="number" min="0" data-k="${k}" value="${esc(o[k])}" aria-label="${k}"></td>`).join('')}
+        <td style="width:150px"><input type="date" data-k="inizio" value="${esc(o.inizio)}" aria-label="Inizio sostegno"></td><td><input data-k="note" value="${esc(o.note)}" aria-label="Nota"></td>
+        <td><button type="button" class="btn btn-d btn-s" data-del="${i}">Rimuovi</button></td></tr>`).join('')}
+      </tbody></table></div><div class="pad" style="padding-top:12px"><button type="button" class="btn btn-g btn-s" id="ovAdd">+ Aggiungi studente</button>
+      <p class="note">Il nome si confronta con cognome e nome dell'esportazione: bastano le parole che lo identificano. Se lo studente non è ancora nell'esportazione, indica la classe e compare comunque. Un numero vuoto usa il valore standard.</p></div></div>`;
+  h += `<div class="card"><h3 class="h">Classi e periodi di stage <span class="note">${cfg.codici ? 'dal file ' + esc(cfg.codiciNome || 'codici corsi') + ' · per aggiornarli ricarica il file nel riquadro 2' : ''}</span></h3>${cfg.codici ? `<div class="table-wrap"><table><colgroup><col style="width:80px"><col><col style="width:110px"><col style="width:110px"><col style="width:110px"><col style="width:120px"></colgroup>
+      <thead><tr><th>Classe</th><th>Corso</th><th>Settore</th><th>ID sezione</th><th>Inizio stage</th><th>Fine stage</th></tr></thead><tbody>
+      ${cfg.codici.map(c => `<tr><td class="ora">${esc(c.classe)}</td><td class="sm">${esc(c.corso)}</td><td>${esc(Core.settoreFor(cfg, c.classe))}</td><td class="code">${esc(c.idSezione)}</td><td>${Core.itDate(c.stageInizio)}</td><td>${Core.itDate(c.stageFine)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="pad"><p class="empty">Carica il file dei codici corsi nel riquadro 2.</p></div>'}</div>`;
+  const box = $('impostazioni');
+  if (box.contains(document.activeElement)) return; // non ridisegnare mentre si scrive
+  box.innerHTML = h;
+  const bind = (id, fn) => $(id).addEventListener('change', e => { fn(e.target); save(); render(); });
+  bind('sIni', el => cfg.inizioAnno = el.value || DEFAULTS.inizioAnno);
+  bind('sF1', el => cfg.fine.a1 = el.value || DEFAULTS.fine.a1); bind('sF2', el => cfg.fine.a2 = el.value || DEFAULTS.fine.a2);
+  bind('sSab', el => cfg.sabato = el.checked); bind('sFest', el => cfg.festivi = el.value);
+  Object.keys(cfg.settori).forEach((n, i) => bind('set' + i, el => cfg.settori[n] = el.value));
+  [['q1g', 'quota1', 'g'], ['q1i', 'quota1', 'i'], ['q1t', 'quota1', 't'], ['q2g', 'quota2', 'g'], ['q2i', 'quota2', 'i'], ['q2t', 'quota2', 't']].forEach(([id, q, k]) => bind(id, el => cfg[q][k] = Number(el.value) || 0));
+  bind('tp', el => cfg.tolleranzaPerc = Number(el.value) || 0); bind('to', el => cfg.tolleranzaOre = Number(el.value) || 0);
+  box.querySelectorAll('.ov input').forEach(el => el.addEventListener('change', () => {
+    const o = cfg.overrides[+el.closest('tr').dataset.i]; o[el.dataset.k] = el.type === 'number' ? (el.value === '' ? '' : Number(el.value)) : el.value.trim(); save(); el.blur(); render();
+  }));
+  box.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => { cfg.overrides.splice(+b.dataset.del, 1); save(); render(); }));
+  $('ovAdd').addEventListener('click', () => { cfg.overrides.push({ nome: '', classe: '', gruppo: '', individuali: '', tutor: '', inizio: '', note: '' }); save(); render(); const r = box.querySelectorAll('.ov tbody tr'); const last = r[r.length - 1]; last.classList.add('flash'); last.querySelector('input').focus(); });
+}
+
+// ---------- Scarica Excel (SpreadsheetML: si apre con Excel) ----------
+function esporta() {
+  const R = state.result; if (!R) return;
+  const x = v => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const cell = (v, st) => `<Cell${st ? ` ss:StyleID="${st}"` : ''}>` + ((typeof v === 'number' && isFinite(v)) ? `<Data ss:Type="Number">${Math.round(v * 100) / 100}</Data>` : `<Data ss:Type="String">${x(v)}</Data>`) + '</Cell>';
+  const sheet = (name, head, rows, widths = []) => `<Worksheet ss:Name="${x(name)}"><Table>${widths.map(w => `<Column ss:Width="${w}"/>`).join('')}<Row>${head.map(h => cell(h, 'h')).join('')}</Row>${rows.map(r => '<Row>' + r.map(v => cell(v)).join('') + '</Row>').join('')}</Table><WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel"><FreezePanes/><FrozenNoSplit/><SplitHorizontal>1</SplitHorizontal><TopRowBottomPane>1</TopRowBottomPane><ActivePane>2</ActivePane></WorksheetOptions><AutoFilter x:Range="R1C1:R${rows.length + 1}C${head.length}" xmlns="urn:schemas-microsoft-com:office:excel"/></Worksheet>`;
+  const L = [...perClasse(R.vis).values()].flat();
+  const media = L.map(s => [s.nome, s.classe, s.settore, s.stage ? Core.itDate(s.stage.inizio) + ' - ' + Core.itDate(s.stage.fine) : '', Core.itDate(s.fine), s.quota.g, s.quota.i, s.quota.t, s.tot, s.settTot, s.settTrasc, s.mediaDovuta, s.mediaEff, s.dovuteOggi, s.fatte.g, s.fatte.i, s.fatte.t, s.fatteTot, s.scarto, s.residue, s.mediaNecessaria ?? '', STATI[s.stato][0], s.avvisi.join('; '), s.override ? s.override.note || 'accordo' : '']);
+  const sett = L.map(s => { const c = s.sett[state.week]; return [s.nome, s.classe, c.i, c.g, c.t, c.tot, c.dovute, c.tot - c.dovute, STATI[s.stato][0]]; });
+  const tot = L.map(s => [s.nome, s.classe].concat(R.weeks.map(w => s.sett[w].stage && !s.sett[w].tot ? 'stage' : s.sett[w].tot), [s.fatteTot]));
+  const ore = []; L.forEach(s => s.ore.forEach(r => ore.push([s.nome, s.classe, Core.itDate(r.data), Core.weekday(r.data), weekLabel(Core.mondayOf(r.data)), r.oi, r.of, r.ore, TIPI_ORA[r.tipo][0], r.nStud, r.compagni.join('; '), r.doc, r.contenuti, checks[oraKey(s, r)] ? 'controllata il ' + Core.itDate(checks[oraKey(s, r)]) : ''])));
+  const xml = '<?xml version="1.0"?><?mso-application progid="Excel.Sheet"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">' +
+    '<Styles><Style ss:ID="Default"><Font ss:FontName="Lato" ss:Size="10"/></Style><Style ss:ID="h"><Font ss:FontName="Lato" ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#B0480F" ss:Pattern="Solid"/><Alignment ss:WrapText="1" ss:Vertical="Center"/></Style></Styles>' +
+    sheet('Media settimanale', ['Studente', 'Classe', 'Settore', 'Stage', 'Fine lezioni', 'Spettanti gruppo', 'Spettanti individuali', 'Spettanti tutor', 'Spettanti totale', 'Settimane di lezione', 'Settimane trascorse', 'Media sett. dovuta', 'Media sett. effettiva', 'Dovute a oggi', 'Svolte gruppo', 'Svolte individuali', 'Svolte tutor', 'Svolte totale', 'Scarto', 'Residue', 'Media sett. da ora', 'Esito', 'Avvisi', 'Accordo'], media, [200, 45, 80, 120]) +
+    sheet('Settimana ' + shortDate(state.week), ['Studente', 'Classe', 'Individuali', 'Gruppo', 'Tutor', 'Totale', 'Spettanti nella settimana', 'Differenza', 'Esito anno'], sett, [200, 45]) +
+    sheet('Totali settimanali', ['Studente', 'Classe'].concat(R.weeks.map(w => 'Sett. ' + Core.itDate(w)), ['Totale']), tot, [200, 45]) +
+    sheet('Tutte le ore', ['Studente', 'Classe', 'Data', 'Giorno', 'Settimana', 'Ora inizio', 'Ora fine', 'Ore', 'Tipo', 'N. studenti', 'Svolta insieme a', 'Docente (cod. fiscale)', 'Argomento', 'Riscontro cartaceo'], ore, [200, 45, 70, 60, 110, 50, 50, 35, 70, 45, 260, 120, 260, 90]) + '</Workbook>';
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([xml], { type: 'application/vnd.ms-excel' }));
+  a.download = `Check_sostegno_${state.settore === 'TUTTI' ? '' : state.settore + '_'}${R.rif}.xls`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+
+render();
+window.__check = { state, cfg: () => cfg };
+
+</script>
+</body>
+</html>
